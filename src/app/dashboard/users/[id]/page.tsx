@@ -3,6 +3,7 @@
 import React, { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useAdmin } from '../../../../components/AdminContext';
 import { PageHeader } from '../../../../components/PageHeader';
 import { Card, DefinitionList } from '../../../../components/ui/Card';
 import { Badge, StatusBadge } from '../../../../components/ui/Badge';
@@ -66,6 +67,8 @@ const asReverification = (value: unknown): KycReverification | null => {
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const toast = useToast();
+  // Resetting a customer's 2FA is owner-only on the API; agents don't see it.
+  const isOwner = useAdmin().admin.role === 'OWNER';
 
   const [withdrawalsMore, setWithdrawalsMore] = useState(false);
   const [withdrawalsMoreError, setWithdrawalsMoreError] = useState<string | null>(null);
@@ -260,9 +263,11 @@ export default function UserDetailPage() {
             >
               Refresh KYC
             </Button>
-            <Button variant="danger" onClick={() => setConfirmReset(true)} disabled={!user.twoFactorEnabled}>
-              Reset 2FA
-            </Button>
+            {isOwner && (
+              <Button variant="danger" onClick={() => setConfirmReset(true)} disabled={!user.twoFactorEnabled}>
+                Reset 2FA
+              </Button>
+            )}
           </>
         }
       />

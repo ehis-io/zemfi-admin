@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
+import { useAdmin } from '../../../components/AdminContext';
 import { PageHeader } from '../../../components/PageHeader';
 import { Card } from '../../../components/ui/Card';
 import { Badge, StatusBadge } from '../../../components/ui/Badge';
@@ -54,6 +55,8 @@ const isDirty = (feature: Feature, draft: Draft): boolean =>
  */
 export default function FeaturesPage() {
   const toast = useToast();
+  // Changing a switch is owner-only on the API; agents get a read-only view.
+  const isOwner = useAdmin().admin.role === 'OWNER';
   const loadFeatures = useCallback(() => api.get<Feature[]>('/admin/features'), []);
   const { data: features, error, loading, setData } = useRequest(loadFeatures, 'Could not load the switches.');
 
@@ -130,6 +133,12 @@ export default function FeaturesPage() {
         description="What the app may offer right now. Changes reach every customer immediately."
       />
 
+      {!isOwner && (
+        <Alert tone="info" className="mb-4">
+          Only an owner can change these switches.
+        </Alert>
+      )}
+
       {degraded.length > 0 && (
         <Alert tone="warning" className="mb-4">
           {degraded.length === 1
@@ -177,6 +186,7 @@ export default function FeaturesPage() {
                       <select
                         id={statusId}
                         className="input-field"
+                        disabled={!isOwner}
                         value={draft.status}
                         onChange={(event) =>
                           editDraft(feature, { status: event.target.value as FeatureStatus })
@@ -204,6 +214,7 @@ export default function FeaturesPage() {
                           rows={2}
                           maxLength={MESSAGE_MAX}
                           className="input-field resize-y"
+                          disabled={!isOwner}
                           placeholder="Withdrawals are paused while our bank completes maintenance."
                           value={draft.message}
                           onChange={(event) => editDraft(feature, { message: event.target.value })}
@@ -225,7 +236,7 @@ export default function FeaturesPage() {
                           )}`
                         : 'Never changed.'}
                     </p>
-                    {dirty && (
+                    {isOwner && dirty && (
                       <div className="flex items-center gap-2">
                         <Button
                           variant="ghost"

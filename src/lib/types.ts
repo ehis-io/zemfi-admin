@@ -302,8 +302,8 @@ export const ADMIN_ROLES: readonly AdminRole[] = ['OWNER', 'AGENT'] as const;
 
 /** What each role may do, so the choice is not made on the word alone. */
 export const ADMIN_ROLE_HINTS: Record<AdminRole, string> = {
-  OWNER: 'Everything an agent can do, plus managing these accounts.',
-  AGENT: 'Support and operations: customers, tickets, switches.',
+  OWNER: 'Everything an agent can do, plus switches, fees and these accounts.',
+  AGENT: 'Support and operations: customers, tickets, KYC.',
 };
 
 /** Matches the backend DTO; checked here so a too-short password is caught
