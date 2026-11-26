@@ -365,7 +365,7 @@ export default function AdminsPage() {
               onChange={(event) => setNewPassword(event.target.value)}
             />
             <p className="mt-2 text-xs text-muted">
-              This does not end their current session. To stop someone now, deactivate them.
+              This signs them out everywhere; they sign back in with the new password.
             </p>
           </div>
         }
