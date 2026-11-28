@@ -34,7 +34,7 @@ const BLANK_FORM = { email: '', name: '', password: '', role: 'AGENT' as AdminRo
  * request.
  */
 export default function AdminsPage() {
-  const { admin: me } = useAdmin();
+  const { admin: me, signOut } = useAdmin();
   const toast = useToast();
   const isOwner = me.role === 'OWNER';
   // An agent gets the refusal below without asking the server first: the
@@ -54,6 +54,7 @@ export default function AdminsPage() {
   const [deactivating, setDeactivating] = useState<AdminAccount | null>(null);
   const [passwordFor, setPasswordFor] = useState<AdminAccount | null>(null);
   const [newPassword, setNewPassword] = useState('');
+  const [totpResetFor, setTotpResetFor] = useState<AdminAccount | null>(null);
 
   const replace = (updated: AdminAccount) =>
     setData((current) => current.map((row) => (row.id === updated.id ? updated : row)));
@@ -117,6 +118,22 @@ export default function AdminsPage() {
       setNewPassword('');
     } catch (err: unknown) {
       toast.error(friendlyErrorMessage(err, 'Could not set the password.'));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const resetTotp = async () => {
+    if (!totpResetFor) return;
+    setBusyId(totpResetFor.id);
+    try {
+      replace(await api.post<AdminAccount>(`/admin/admins/${totpResetFor.id}/2fa/reset`));
+      toast.success(`Two-factor reset for ${totpResetFor.name}. They set it up again after signing in.`);
+      setTotpResetFor(null);
+      // Resetting your own signs you out too (the session is ended).
+      if (totpResetFor.id === me.id) signOut();
+    } catch (err: unknown) {
+      toast.error(friendlyErrorMessage(err, 'Could not reset two-factor.'));
     } finally {
       setBusyId(null);
     }
@@ -233,11 +250,12 @@ export default function AdminsPage() {
                       {isMe && <span className="ml-2 text-xs font-normal text-muted">(you)</span>}
                     </p>
                     <p className="text-xs text-muted">{account.email}</p>
-                    {!account.active && (
-                      <Badge tone="danger" className="mt-1">
-                        Deactivated
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {!account.active && <Badge tone="danger">Deactivated</Badge>}
+                      <Badge tone={account.totpEnabled ? 'success' : 'neutral'}>
+                        {account.totpEnabled ? '2FA on' : '2FA off'}
                       </Badge>
-                    )}
+                    </div>
                   </Td>
                   <Td>
                     <select
@@ -273,6 +291,16 @@ export default function AdminsPage() {
                       >
                         Set password
                       </Button>
+                      {account.totpEnabled && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => setTotpResetFor(account)}
+                        >
+                          Reset 2FA
+                        </Button>
+                      )}
                       {account.active ? (
                         <Button
                           variant="danger"
@@ -314,6 +342,17 @@ export default function AdminsPage() {
       />
 
       <ConfirmDialog
+        open={totpResetFor !== null}
+        tone="danger"
+        title={totpResetFor ? `Reset two-factor for ${totpResetFor.name}?` : ''}
+        description="For someone who has lost their authenticator. They are signed out, sign back in with just their password, and set two-factor up again. Check it is really them first."
+        confirmLabel="Reset 2FA"
+        busy={busyId !== null}
+        onConfirm={() => void resetTotp()}
+        onCancel={() => setTotpResetFor(null)}
+      />
+
+      <ConfirmDialog
         open={passwordFor !== null}
         title={passwordFor ? `Set a password for ${passwordFor.name}` : ''}
         description={
@@ -326,7 +365,7 @@ export default function AdminsPage() {
               onChange={(event) => setNewPassword(event.target.value)}
             />
             <p className="mt-2 text-xs text-muted">
-              This does not end their current session. To stop someone now, deactivate them.
+              This signs them out everywhere; they sign back in with the new password.
             </p>
           </div>
         }

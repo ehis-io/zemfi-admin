@@ -25,6 +25,7 @@ const LINKS: {
   { href: '/dashboard/fees', label: 'Fees', ownerOnly: true },
   { href: '/dashboard/admins', label: 'Admins', ownerOnly: true },
   { href: '/dashboard/audit', label: 'Audit', ownerOnly: true },
+  { href: '/dashboard/settings', label: 'Settings' },
 ];
 
 const isActive = (pathname: string, link: (typeof LINKS)[number]): boolean =>
