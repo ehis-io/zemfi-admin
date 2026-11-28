@@ -11,11 +11,27 @@ export interface Admin {
   email: string;
   name: string;
   role: AdminRole;
+  totpEnabled: boolean;
 }
 
 export interface LoginResult {
   admin: Admin;
   accessToken: string;
+  /** The backend requires two-factor and this admin has not set it up: the
+   * token only reaches the two-factor setup until they do. */
+  totpEnrolmentRequired?: true;
+}
+
+/** The password was right; a code from the authenticator app comes next. */
+export interface TwoFactorChallenge {
+  twoFactorRequired: true;
+  challengeToken: string;
+}
+
+/** POST /admin/auth/2fa/setup. */
+export interface TotpSetup {
+  secret: string;
+  otpauthUrl: string;
 }
 
 export interface TicketCounts {
@@ -436,6 +452,7 @@ export interface AdminAccount {
   role: AdminRole;
   active: boolean;
   lastLoginAt: string | null;
+  totpEnabled: boolean;
   createdAt: string;
 }
 
@@ -443,8 +460,8 @@ export const ADMIN_ROLES: readonly AdminRole[] = ['OWNER', 'AGENT'] as const;
 
 /** What each role may do, so the choice is not made on the word alone. */
 export const ADMIN_ROLE_HINTS: Record<AdminRole, string> = {
-  OWNER: 'Everything an agent can do, plus managing these accounts.',
-  AGENT: 'Support and operations: customers, tickets, switches.',
+  OWNER: 'Everything an agent can do, plus switches, fees and these accounts.',
+  AGENT: 'Support and operations: customers, tickets, KYC.',
 };
 
 /** Matches the backend DTO; checked here so a too-short password is caught
@@ -516,6 +533,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'admin.created': 'Added an admin',
   'admin.updated': 'Changed an admin',
   'admin.password_set': 'Set an admin password',
+  'admin.totp_enabled': 'Turned on two-factor',
+  'admin.totp_reset': "Reset an admin's two-factor",
   'user.two_factor_reset': 'Reset 2FA',
   'user.kyc_refreshed': 'Refreshed KYC',
   'ticket.replied': 'Replied to a ticket',

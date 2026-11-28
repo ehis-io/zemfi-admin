@@ -4,6 +4,9 @@ const BASE_URL =
   process.env.NEXT_PUBLIC_ZEMFI_API_URL ||
   'https://app.zemfi.ng/api/v1';
 
+/** Where an admin sets up two-factor. */
+export const SETTINGS_PATH = '/dashboard/settings';
+
 /** Every successful zemfi-backend response: the payload is under `data`. */
 interface Envelope<T> {
   status: string;
@@ -82,6 +85,17 @@ async function request<T>(endpoint: string, init: RequestInit): Promise<T> {
       401,
       errorCode(body),
     );
+  }
+
+  // Two-factor is required and not set up yet: the session reaches only the
+  // setup, so send the admin there rather than failing page by page.
+  if (
+    response.status === 403 &&
+    errorCode(body) === 'ADMIN_TOTP_ENROLMENT_REQUIRED' &&
+    typeof window !== 'undefined' &&
+    window.location.pathname !== SETTINGS_PATH
+  ) {
+    window.location.replace(SETTINGS_PATH);
   }
 
   if (!response.ok) {

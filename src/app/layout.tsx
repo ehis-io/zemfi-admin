@@ -18,6 +18,8 @@ export const metadata: Metadata = {
     template: "%s | ZemFi Admin",
   },
   description: "Internal support and operations console for ZemFi.",
+  // An internal console: keep it out of search engines.
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({

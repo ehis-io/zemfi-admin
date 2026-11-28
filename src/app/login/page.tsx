@@ -5,15 +5,25 @@ import { Input } from '../../components/ui/Input';
 import { PasswordInput } from '../../components/ui/PasswordInput';
 import { Button } from '../../components/ui/Button';
 import { Alert } from '../../components/ui/Feedback';
-import { api, friendlyErrorMessage } from '../../lib/api';
+import { api, friendlyErrorMessage, SETTINGS_PATH } from '../../lib/api';
 import { getToken, setToken } from '../../lib/auth';
-import type { LoginResult } from '../../lib/types';
+import type { LoginResult, TwoFactorChallenge } from '../../lib/types';
+
+/** Into the console, or straight to two-factor setup when that is all the
+ * session may do yet. */
+const enter = (result: LoginResult) => {
+  setToken(result.accessToken);
+  window.location.href = result.totpEnrolmentRequired ? SETTINGS_PATH : '/dashboard';
+};
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  // Set once the password is accepted and a code is wanted.
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState('');
 
   // Already signed in: skip the form. The dashboard guard re-checks the token.
   useEffect(() => {
@@ -25,13 +35,42 @@ export default function LoginPage() {
     setError(null);
     setIsLoading(true);
     try {
-      const result = await api.post<LoginResult>('/admin/auth/login', { email, password });
-      setToken(result.accessToken);
-      window.location.href = '/dashboard';
+      const result = await api.post<LoginResult | TwoFactorChallenge>('/admin/auth/login', {
+        email,
+        password,
+      });
+      if ('challengeToken' in result) {
+        setChallenge(result.challengeToken);
+        setIsLoading(false);
+        return;
+      }
+      enter(result);
     } catch (err: unknown) {
       setError(friendlyErrorMessage(err, 'Sign in failed. Check your email and password.'));
       setIsLoading(false);
     }
+  };
+
+  const handleCode = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setIsLoading(true);
+    try {
+      enter(
+        await api.post<LoginResult>('/admin/auth/2fa', { challengeToken: challenge, code }),
+      );
+    } catch (err: unknown) {
+      setError(friendlyErrorMessage(err, 'That code did not work. Try the next one.'));
+      setCode('');
+      setIsLoading(false);
+    }
+  };
+
+  const startOver = () => {
+    setChallenge(null);
+    setCode('');
+    setPassword('');
+    setError(null);
   };
 
   return (
@@ -45,31 +84,55 @@ export default function LoginPage() {
           <p className="mt-1 text-xs font-bold uppercase tracking-widest text-muted">Support console</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-          <Input
-            label="Email"
-            name="email"
-            type="email"
-            placeholder="you@zemfi.app"
-            required
-            autoComplete="username"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-          <PasswordInput
-            label="Password"
-            name="password"
-            placeholder="••••••••"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-          {error && <Alert>{error}</Alert>}
-          <Button type="submit" className="w-full" isLoading={isLoading}>
-            Sign in
-          </Button>
-        </form>
+        {challenge ? (
+          <form onSubmit={handleCode} className="space-y-5" noValidate>
+            <Input
+              label="Code from your authenticator app"
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="123456"
+              maxLength={6}
+              autoFocus
+              required
+              value={code}
+              onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
+            />
+            {error && <Alert>{error}</Alert>}
+            <Button type="submit" className="w-full" isLoading={isLoading} disabled={code.length !== 6}>
+              Verify
+            </Button>
+            <Button type="button" variant="ghost" className="w-full" onClick={startOver}>
+              Start again
+            </Button>
+          </form>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+            <Input
+              label="Email"
+              name="email"
+              type="email"
+              placeholder="you@zemfi.app"
+              required
+              autoComplete="username"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+            <PasswordInput
+              label="Password"
+              name="password"
+              placeholder="••••••••"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            {error && <Alert>{error}</Alert>}
+            <Button type="submit" className="w-full" isLoading={isLoading}>
+              Sign in
+            </Button>
+          </form>
+        )}
       </div>
     </div>
   );
