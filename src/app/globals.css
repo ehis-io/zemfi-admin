@@ -61,6 +61,12 @@ body {
   line-height: 1.5;
 }
 
+/* Keyboard focus: visible on every control, never on mouse click. */
+:focus-visible {
+  outline: 2px solid var(--primary-soft);
+  outline-offset: 2px;
+}
+
 .card {
   background: var(--surface);
   border: 1px solid var(--surface-border);
