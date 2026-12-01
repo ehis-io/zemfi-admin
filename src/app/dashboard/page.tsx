@@ -91,7 +91,7 @@ export default function DashboardPage() {
                 className="card fade-in p-4 transition-colors hover:border-primary/60"
               >
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted">{label}</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">{value.toLocaleString()}</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">{value.toLocaleString('en-US')}</p>
                 <p className="text-xs text-muted">
                   {stats.users > 0 ? `${Math.round((value / stats.users) * 100)}% of users` : '—'}
                 </p>
@@ -106,7 +106,7 @@ export default function DashboardPage() {
           <div key={tile.label} className="card fade-in p-4">
             <p className="text-[10px] font-bold uppercase tracking-wider text-muted">{tile.label}</p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-              {tile.value.toLocaleString()}
+              {tile.value.toLocaleString('en-US')}
             </p>
             {tile.hint && <p className="text-xs text-muted">{tile.hint}</p>}
           </div>

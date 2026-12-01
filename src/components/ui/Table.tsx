@@ -17,7 +17,7 @@ export function Table({ children, minWidth = 640 }: { children: React.ReactNode;
 export function THead({ children }: { children: React.ReactNode }) {
   return (
     <thead>
-      <tr className="border-b border-surface-border bg-surface/60 text-[10px] font-bold uppercase tracking-[0.15em] text-muted">
+      <tr className="border-b border-surface-border bg-surface/60 text-xs font-bold uppercase tracking-[0.15em] text-muted">
         {children}
       </tr>
     </thead>
@@ -41,9 +41,25 @@ export function Tr({
   onClick?: () => void;
   className?: string;
 }) {
+  // A clickable row opens a record: reachable by Tab and opened with Enter or
+  // Space, like the link it stands in for.
+  const interactive = onClick
+    ? {
+        tabIndex: 0,
+        role: 'link',
+        onKeyDown: (e: React.KeyboardEvent<HTMLTableRowElement>) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onClick();
+          }
+        },
+      }
+    : {};
   return (
     <tr
       onClick={onClick}
+      {...interactive}
       className={`transition-colors hover:bg-surface/40 ${onClick ? 'cursor-pointer' : ''} ${className}`}
     >
       {children}
